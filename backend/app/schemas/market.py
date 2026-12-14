@@ -1,10 +1,10 @@
 """Schemas for Person B's live market data, filing ingestion, and API requests."""
 
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from .analysis import MarketType
+from .analysis import AnalysisResult, MarketType
 
 
 class PricePoint(BaseModel):
@@ -76,3 +76,26 @@ class AnalyzeRequest(BaseModel):
         None,
         description="Optional period label such as 'Q3 2025' or 'Q2 FY26'",
     )
+
+
+JobStage = Literal[
+    "queued",
+    "fetching_market",
+    "fetching_filing",
+    "running_agents",
+    "completed",
+    "failed",
+]
+
+
+class AnalysisJobStatus(BaseModel):
+    """Progress state polled by the Next.js UI while agents run."""
+
+    job_id: str
+    ticker: str
+    market: MarketType
+    status: JobStage
+    progress: int = Field(..., ge=0, le=100)
+    message: str
+    result: Optional[AnalysisResult] = None
+    error: Optional[str] = None
