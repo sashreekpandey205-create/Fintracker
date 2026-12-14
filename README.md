@@ -1,6 +1,6 @@
 # Multi-Agent Financial Due Diligence & Earnings Analyzer
 
-An AI + FinTech research platform that fetches live market data (`yfinance`) and SEC EDGAR / NSE corporate filings, runs a 3-agent LangGraph pipeline (Hybrid RAG + Ollama + Pydantic structured outputs), detects balance-sheet anomalies, and renders interactive ratio comparisons in a Next.js dashboard.
+An AI + FinTech research platform that ingests live market data (`yfinance`) and SEC EDGAR / NSE corporate filings, compares peer valuation multiples, detects balance-sheet anomalies, and generates citation-grounded investment memos via a FastAPI backend and Next.js dashboard.
 
 ---
 
@@ -18,69 +18,95 @@ To avoid merge conflicts, **Person A** and **Person B** work in separate folders
 
 ---
 
-## Current Repository Layout
+## Repository Layout
 
 ```text
 2yrproject/
-├── TEAM_SYNC.md                   # Exact contract & free local AI setup guide for Person A
+├── TEAM_SYNC.md                   # Shared contract & local Ollama setup guide for Person A
 ├── README.md
-└── backend/
-    ├── ai_engine/                 # Person A's workspace (Hybrid RAG, LangGraph, Benchmark)
-    ├── app/
-    │   ├── config.py              # App settings & environment variables
-    │   ├── schemas/               # Shared Pydantic models (analysis.py & market.py)
-    │   └── services/
-    │       ├── market_data.py     # Live yfinance quotes & comparisons (US SEC + India NSE)
-    │       └── filings.py         # SEC EDGAR & NSE PDF/table ingestion with --- PAGE N --- tags
-    ├── tests/                     # Automated pytest suite
-    ├── pytest.ini
-    └── requirements.txt
+├── backend/
+│   ├── ai_engine/                 # Person A's workspace (Hybrid RAG, LangGraph, Benchmark)
+│   ├── app/
+│   │   ├── main.py                # FastAPI entry point + CORS + /api/health
+│   │   ├── config.py              # Environment settings (AI_ENGINE_MODE, CORS_ORIGINS)
+│   │   ├── schemas/               # Shared Pydantic models (analysis.py & market.py)
+│   │   ├── routers/               # REST endpoints (/api/market/*, /api/filings/*, /api/analyze*)
+│   │   └── services/
+│   │       ├── market_data.py     # Live yfinance quotes & peer comparisons (SEC + NSE)
+│   │       ├── filings.py         # SEC EDGAR & NSE PDF/table ingestion with --- PAGE N --- tags
+│   │       ├── analyzer_bridge.py # Switch between Demo Engine and local LangGraph pipeline
+│   │       └── job_store.py       # Background job tracking for live UI progress polling
+│   ├── tests/                     # Automated pytest suite
+│   ├── pytest.ini
+│   └── requirements.txt
+└── frontend/                      # Next.js + Tailwind CSS + Recharts dashboard (Vercel-ready)
 ```
 
 ---
 
-## Quick Local Setup (Python Backend)
+## How to Run Locally
+
+### 1. Backend Setup (FastAPI)
 
 ```powershell
-# 1. Create and activate virtual environment
+# Create and activate virtual environment
 python -m venv backend\.venv
 backend\.venv\Scripts\Activate.ps1
 
-# 2. Install base backend dependencies
+# Install backend dependencies
 pip install -r backend\requirements.txt
 
-# 3. Copy environment template
+# Copy environment template (defaults to AI_ENGINE_MODE=demo)
 copy backend\.env.example backend\.env
 
-# 4. Run tests to verify setup
+# Run automated backend tests
 python -m pytest backend -v -c backend\pytest.ini
+
+# Start the FastAPI server
+python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 
+Interactive Swagger API docs will be available at `http://127.0.0.1:8000/docs`.
+
+### 2. Frontend Setup (Next.js Dashboard)
+
+Open a second terminal from the project root:
+
+```powershell
+# Install frontend dependencies (first time only)
+npm --prefix frontend install
+
+# Copy frontend environment template
+copy frontend\.env.example frontend\.env.local
+
+# Start Next.js dev server
+npm --prefix frontend run dev
+```
+
+Open `http://localhost:3000` in your browser.
+
 ---
 
-## Running Locally (Backend + Next.js Dashboard)
+## Switching Between Demo Mode & Live LangGraph Mode
 
-1. **Start FastAPI Backend (Terminal 1):**
-   ```powershell
-   backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
-   ```
-   Swagger API docs: `http://127.0.0.1:8000/docs`
+The backend uses `AI_ENGINE_MODE` in `backend/.env` (via `backend/app/services/analyzer_bridge.py`) to choose which analysis engine runs—without changing any API routes or frontend code:
 
-2. **Start Next.js Dashboard (Terminal 2):**
-   ```powershell
-   copy frontend\.env.example frontend\.env.local
-   npm --prefix frontend run dev
-   ```
-   Open `http://localhost:3000`.
+| Mode | Setting in `backend/.env` | Behavior | Best Used For |
+| :--- | :--- | :--- | :--- |
+| **Demo Mode (Default)** | `AI_ENGINE_MODE=demo` | Uses live `yfinance` fundamentals + real `--- PAGE N ---` filing excerpts to generate clean, deterministic ratios, anomalies, and investment memos with zero LLM setup required. | UI development, portfolio demos, and cloud deployment on Vercel/Render. |
+| **Live LangGraph Mode** | `AI_ENGINE_MODE=local_langgraph` | Imports `run_due_diligence(...)` from `backend/ai_engine/pipeline.py` and runs Person A's Hybrid RAG + 3-agent Ollama/LangGraph pipeline. | Local AI execution with Ollama once `backend/ai_engine/pipeline.py` is implemented. |
+
+After changing `AI_ENGINE_MODE` in `backend/.env`, restart `uvicorn` and refresh the dashboard—the sidebar footer badge updates automatically from `demo` to `local_langgraph`.
 
 ---
 
-## Deploying Frontend to Vercel
+## Deploying to Vercel (Frontend) + Render (Backend)
 
-1. Push your branch / merge to `main` on GitHub.
-2. In Vercel, import the repository and set **Root Directory** to `frontend`.
-3. Add Environment Variable in Vercel:
-   - `NEXT_PUBLIC_API_URL` = your deployed FastAPI backend URL (e.g., Render/Railway/ngrok URL).
-4. In your backend `.env`, add your Vercel domain to `CORS_ORIGINS`:
-   - `CORS_ORIGINS=http://localhost:3000,https://your-app.vercel.app`
-
+1. **Backend (Render / Railway):**
+   - Root Directory: `backend`
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - Environment Variables: `AI_ENGINE_MODE=demo` and `CORS_ORIGINS=https://your-app.vercel.app`
+2. **Frontend (Vercel):**
+   - Root Directory: `frontend`
+   - Environment Variable: `NEXT_PUBLIC_API_URL=https://your-backend-url.onrender.com`

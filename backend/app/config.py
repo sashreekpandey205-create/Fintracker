@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_name: str = "FinDiligence Multi-Agent API"
     cors_origins: str = "http://localhost:3000"
     sec_user_agent: str = "FinDiligenceStudentProject/1.0 (student@example.com)"
-    ai_engine_mode: str = "mock"  # "mock" or "local_langgraph"
+    ai_engine_mode: str = "demo"  # "demo" (portfolio/UI mode) or "local_langgraph" (Ollama AI)
 
     model_config = SettingsConfigDict(
         env_file=".env",

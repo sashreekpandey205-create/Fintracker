@@ -5,7 +5,7 @@ import type { InvestmentMemo, VerificationReport } from "@/types/financial";
 interface MemoFeedProps {
   memo: InvestmentMemo;
   verification: VerificationReport;
-  engineMode: "mock" | "local_langgraph";
+  engineMode: "demo" | "mock" | "local_langgraph";
 }
 
 function verdictStyle(verdict: InvestmentMemo["verdict"]): {
