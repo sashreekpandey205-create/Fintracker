@@ -1,0 +1,121 @@
+"""Unit tests for Part 2: market_data and filings services (offline via mocks)."""
+
+import httpx
+import pandas as pd
+import pytest
+
+from app.services import filings, market_data
+
+
+def test_normalize_ticker():
+    assert market_data.normalize_ticker("aapl", "SEC") == "AAPL"
+    assert market_data.normalize_ticker("reliance", "NSE") == "RELIANCE.NS"
+    assert market_data.normalize_ticker("TCS.NS", "NSE") == "TCS.NS"
+    assert market_data.normalize_ticker("INFY.BO", "NSE") == "INFY.BO"
+
+    with pytest.raises(ValueError):
+        market_data.normalize_ticker("   ", "SEC")
+
+
+def test_fetch_market_quote_and_compare(monkeypatch):
+    class FakeTicker:
+        def __init__(self, symbol: str):
+            self.symbol = symbol
+            if symbol == "BADTICKER":
+                self.info = {}
+            else:
+                self.info = {
+                    "longName": f"{symbol} Corp",
+                    "currency": "INR" if symbol.endswith(".NS") else "USD",
+                    "currentPrice": 200.0,
+                    "previousClose": 190.0,
+                    "marketCap": 1_000_000_000,
+                    "trailingPE": 25.5,
+                    "debtToEquity": 140.0,  # yfinance reports % -> expect 1.4x
+                    "returnOnEquity": 0.22,
+                }
+
+        def history(self, period: str = "3mo"):
+            if self.symbol == "BADTICKER":
+                return pd.DataFrame()
+            dates = pd.to_datetime(["2026-10-01", "2026-10-02"])
+            return pd.DataFrame(
+                {"Close": [190.0, 200.0], "Volume": [1000, 1500]},
+                index=dates,
+            )
+
+    monkeypatch.setattr(market_data.yf, "Ticker", FakeTicker)
+
+    quote = market_data.fetch_market_quote("TCS", market="NSE")
+    assert quote.ticker == "TCS.NS"
+    assert quote.currency == "INR"
+    assert quote.debt_to_equity == 1.4
+    assert quote.change_percent == 5.26
+    assert len(quote.history) == 2
+
+    comp = market_data.compare_tickers(["AAPL", "BADTICKER"], market="SEC")
+    assert len(comp.quotes) == 1
+    assert comp.quotes[0].ticker == "AAPL"
+    assert comp.failed_tickers == ["BADTICKER"]
+
+
+def test_html_to_paged_text_preserves_tables_and_pages():
+    sample_html = """
+    <html>
+      <head><script>console.log("ignore")</script></head>
+      <body>
+        <h1>Consolidated Balance Sheet</h1>
+        <table>
+          <tr><th>Metric</th><th>2025</th></tr>
+          <tr><td>Total Debt</td><td>$104.6B</td></tr>
+        </table>
+      </body>
+    </html>
+    """
+    text, pages = filings.html_to_paged_text(sample_html, chars_per_page=80)
+    assert "--- PAGE 1 ---" in text
+    assert "Total Debt | $104.6B" in text
+    assert "ignore" not in text
+    assert pages >= 1
+
+
+def test_fetch_sec_latest_filing_mocked():
+    filings._SEC_CIK_CACHE.clear()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "company_tickers.json" in url:
+            return httpx.Response(
+                200,
+                json={"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}},
+            )
+        if "CIK0000320193.json" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "name": "Apple Inc.",
+                    "filings": {
+                        "recent": {
+                            "form": ["8-K", "10-Q"],
+                            "accessionNumber": ["0000320193-26-000001", "0000320193-26-000010"],
+                            "filingDate": ["2026-10-01", "2026-11-01"],
+                            "primaryDocument": ["a8k.htm", "aapl10q.htm"],
+                        }
+                    },
+                },
+            )
+        if "aapl10q.htm" in url:
+            return httpx.Response(
+                200,
+                text="<html><body><p>Revenue was $94.9 billion.</p></body></html>",
+            )
+        return httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        doc = filings.fetch_sec_latest_filing("AAPL", client=client)
+
+    assert doc.ticker == "AAPL"
+    assert doc.form_type == "10-Q"
+    assert doc.filing_date == "2026-11-01"
+    assert "--- PAGE 1 ---" in doc.text_with_pages
+    assert "Revenue was $94.9 billion." in doc.text_with_pages
