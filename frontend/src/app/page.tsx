@@ -54,9 +54,23 @@ export default function DashboardPage() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef<number>(0);
 
   const ratiosRef = useRef<HTMLDivElement | null>(null);
   const anomaliesRef = useRef<HTMLDivElement | null>(null);
+
+  function cancelActiveRequests() {
+    requestSeqRef.current += 1;
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  }
 
   useEffect(() => {
     fetchHealth()
@@ -69,7 +83,7 @@ export default function DashboardPage() {
       });
 
     return () => {
-      if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+      cancelActiveRequests();
     };
   }, []);
 
@@ -83,11 +97,17 @@ export default function DashboardPage() {
   }
 
   function handleMarketSwitch(nextMarket: MarketType) {
+    cancelActiveRequests();
     setMarket(nextMarket);
     setTicker(DEFAULTS[nextMarket].ticker);
     setPeersInput(DEFAULTS[nextMarket].peers);
     setUploadedFiling(null);
+    setQuote(null);
+    setComparison(null);
+    setAnalysis(null);
+    setJob(null);
     setErrorMsg(null);
+    setIsRunning(false);
   }
 
   async function runForTicker(targetTicker: string, targetMarket: MarketType, targetPeers: string) {
@@ -97,11 +117,17 @@ export default function DashboardPage() {
       return;
     }
 
-    if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+    cancelActiveRequests();
+    const reqId = requestSeqRef.current;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setIsRunning(true);
     setErrorMsg(null);
+    setQuote(null);
+    setComparison(null);
     setAnalysis(null);
+    setJob(null);
 
     const peerList = targetPeers
       .split(",")
@@ -111,17 +137,22 @@ export default function DashboardPage() {
 
     try {
       const [quoteRes, compareRes, startedJob] = await Promise.all([
-        fetchQuote(primary, targetMarket),
-        fetchComparison(compareList, targetMarket),
-        startAnalysisJob({
-          ticker: primary,
-          market: targetMarket,
-          filing_text: uploadedFiling?.text_with_pages,
-          filing_period: uploadedFiling
-            ? `${uploadedFiling.form_type} (${uploadedFiling.total_pages}p)`
-            : undefined,
-        }),
+        fetchQuote(primary, targetMarket, controller.signal),
+        fetchComparison(compareList, targetMarket, controller.signal),
+        startAnalysisJob(
+          {
+            ticker: primary,
+            market: targetMarket,
+            filing_text: uploadedFiling?.text_with_pages,
+            filing_period: uploadedFiling
+              ? `${uploadedFiling.form_type} (${uploadedFiling.total_pages}p)`
+              : undefined,
+          },
+          controller.signal
+        ),
       ]);
+
+      if (requestSeqRef.current !== reqId) return;
 
       setQuote(quoteRes);
       setComparison(compareRes);
@@ -129,21 +160,34 @@ export default function DashboardPage() {
       setBackendOffline(false);
 
       pollTimerRef.current = setInterval(async () => {
+        if (requestSeqRef.current !== reqId) return;
         try {
-          const latest = await fetchAnalysisStatus(startedJob.job_id);
+          const latest = await fetchAnalysisStatus(startedJob.job_id, controller.signal);
+          if (requestSeqRef.current !== reqId) return;
           setJob(latest);
 
           if (latest.status === "completed") {
-            if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+            if (pollTimerRef.current) {
+              clearInterval(pollTimerRef.current);
+              pollTimerRef.current = null;
+            }
             setAnalysis(latest.result);
             setIsRunning(false);
           } else if (latest.status === "failed") {
-            if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+            if (pollTimerRef.current) {
+              clearInterval(pollTimerRef.current);
+              pollTimerRef.current = null;
+            }
             setErrorMsg(latest.error || "Analysis job failed.");
             setIsRunning(false);
           }
         } catch (pollErr) {
-          if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+          if (pollErr instanceof DOMException && pollErr.name === "AbortError") return;
+          if (requestSeqRef.current !== reqId) return;
+          if (pollTimerRef.current) {
+            clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+          }
           setErrorMsg(
             pollErr instanceof Error ? pollErr.message : "Lost connection while polling."
           );
@@ -151,6 +195,8 @@ export default function DashboardPage() {
         }
       }, 900);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (requestSeqRef.current !== reqId) return;
       setErrorMsg(
         err instanceof Error
           ? err.message

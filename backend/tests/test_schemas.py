@@ -65,7 +65,7 @@ def test_analysis_result_valid():
     )
 
     assert result.ticker == "AAPL"
-    assert result.engine_mode == "mock"
+    assert result.engine_mode == "demo"
     assert result.ratios[0].citation.page_number == 14
 
 

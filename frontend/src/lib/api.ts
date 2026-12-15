@@ -34,21 +34,25 @@ export async function fetchHealth(): Promise<HealthStatus> {
 
 export async function fetchQuote(
   ticker: string,
-  market: MarketType
+  market: MarketType,
+  signal?: AbortSignal
 ): Promise<MarketQuote> {
   const params = new URLSearchParams({ ticker, market, period: "3mo" });
-  return requestJson<MarketQuote>(`/api/market/quote?${params.toString()}`);
+  return requestJson<MarketQuote>(`/api/market/quote?${params.toString()}`, { signal });
 }
 
 export async function fetchComparison(
   tickers: string[],
-  market: MarketType
+  market: MarketType,
+  signal?: AbortSignal
 ): Promise<ComparisonResponse> {
   const params = new URLSearchParams({
     tickers: tickers.join(","),
     market,
   });
-  return requestJson<ComparisonResponse>(`/api/market/compare?${params.toString()}`);
+  return requestJson<ComparisonResponse>(`/api/market/compare?${params.toString()}`, {
+    signal,
+  });
 }
 
 export async function uploadFilingPdf(
@@ -68,21 +72,26 @@ export async function uploadFilingPdf(
   });
 }
 
-export async function startAnalysisJob(payload: {
-  ticker: string;
-  market: MarketType;
-  filing_text?: string;
-  filing_period?: string;
-}): Promise<AnalysisJobStatus> {
+export async function startAnalysisJob(
+  payload: {
+    ticker: string;
+    market: MarketType;
+    filing_text?: string;
+    filing_period?: string;
+  },
+  signal?: AbortSignal
+): Promise<AnalysisJobStatus> {
   return requestJson<AnalysisJobStatus>("/api/analyze/start", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
 }
 
 export async function fetchAnalysisStatus(
-  jobId: string
+  jobId: string,
+  signal?: AbortSignal
 ): Promise<AnalysisJobStatus> {
-  return requestJson<AnalysisJobStatus>(`/api/analyze/status/${jobId}`);
+  return requestJson<AnalysisJobStatus>(`/api/analyze/status/${jobId}`, { signal });
 }

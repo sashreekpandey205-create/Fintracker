@@ -62,7 +62,7 @@ def test_health_endpoint():
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["ai_engine_mode"] == "mock"
+    assert body["ai_engine_mode"] == "demo"
 
 
 def test_market_endpoints(monkeypatch):
@@ -120,7 +120,7 @@ def test_analyze_sync_and_async_job(monkeypatch):
     sync_resp = client.post("/api/analyze", json={"ticker": "AAPL", "market": "SEC"})
     assert sync_resp.status_code == 200
     data = sync_resp.json()
-    assert data["engine_mode"] == "mock"
+    assert data["engine_mode"] == "demo"
     assert len(data["ratios"]) == 5
     assert data["ratios"][0]["citation"]["page_number"] >= 1
     assert any("Elevated Financial Leverage" in a["title"] for a in data["anomalies"])

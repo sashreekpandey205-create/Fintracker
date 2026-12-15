@@ -49,7 +49,7 @@ export interface AnalysisResult {
   company_name: string;
   market: MarketType;
   filing_period: string;
-  engine_mode: "mock" | "local_langgraph";
+  engine_mode: "demo" | "mock" | "local_langgraph";
   generated_at: string;
   ratios: FinancialRatio[];
   anomalies: BalanceSheetAnomaly[];
