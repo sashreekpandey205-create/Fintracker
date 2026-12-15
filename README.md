@@ -55,3 +55,32 @@ copy backend\.env.example backend\.env
 # 4. Run tests to verify setup
 python -m pytest backend -v -c backend\pytest.ini
 ```
+
+---
+
+## Running Locally (Backend + Next.js Dashboard)
+
+1. **Start FastAPI Backend (Terminal 1):**
+   ```powershell
+   backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
+   ```
+   Swagger API docs: `http://127.0.0.1:8000/docs`
+
+2. **Start Next.js Dashboard (Terminal 2):**
+   ```powershell
+   copy frontend\.env.example frontend\.env.local
+   npm --prefix frontend run dev
+   ```
+   Open `http://localhost:3000`.
+
+---
+
+## Deploying Frontend to Vercel
+
+1. Push your branch / merge to `main` on GitHub.
+2. In Vercel, import the repository and set **Root Directory** to `frontend`.
+3. Add Environment Variable in Vercel:
+   - `NEXT_PUBLIC_API_URL` = your deployed FastAPI backend URL (e.g., Render/Railway/ngrok URL).
+4. In your backend `.env`, add your Vercel domain to `CORS_ORIGINS`:
+   - `CORS_ORIGINS=http://localhost:3000,https://your-app.vercel.app`
+
