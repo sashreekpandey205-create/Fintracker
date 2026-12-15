@@ -10,14 +10,17 @@ from .analysis import (
     VerificationReport,
 )
 from .market import (
+    AnalysisJobStatus,
     AnalyzeRequest,
     ComparisonResponse,
     FilingDocument,
+    JobStage,
     MarketQuote,
     PricePoint,
 )
 
 __all__ = [
+    "AnalysisJobStatus",
     "AnalysisResult",
     "AnalyzeRequest",
     "BalanceSheetAnomaly",
@@ -26,6 +29,7 @@ __all__ = [
     "FilingDocument",
     "FinancialRatio",
     "InvestmentMemo",
+    "JobStage",
     "MarketQuote",
     "MarketType",
     "PricePoint",

@@ -86,7 +86,7 @@ class AnalysisResult(BaseModel):
     company_name: str
     market: MarketType
     filing_period: str
-    engine_mode: Literal["mock", "local_langgraph"] = "mock"
+    engine_mode: Literal["demo", "mock", "local_langgraph"] = "demo"
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     ratios: list[FinancialRatio] = Field(default_factory=list)
     anomalies: list[BalanceSheetAnomaly] = Field(default_factory=list)
