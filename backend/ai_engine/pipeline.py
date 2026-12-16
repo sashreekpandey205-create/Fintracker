@@ -1,15 +1,25 @@
+import os
 import re
+from typing import Any, TypedDict
+
+from langchain_ollama import ChatOllama
+from langgraph.graph import END, START, StateGraph
+
+from .agents.anomaly_hunter import hunt_anomalies
+from .agents.extractor import extract_ratios
+from .agents.memo_synthesizer import synthesize_memo
+from .rag.chunker import Chunk, split_into_pages
+from .rag.hybrid_search import HybridRetriever
+from .rag.vector_search import DenseVectorIndex
+from .verifier import verify_citations
+
 from app.schemas.analysis import (
     AnalysisResult,
     BalanceSheetAnomaly,
-    Citation,
     FinancialRatio,
     InvestmentMemo,
     MarketType,
 )
-from .rag.chunker import Chunk, split_into_pages
-from .rag.hybrid_search import HybridRetriever
-from .verifier import verify_citations
 
 PERIOD_PATTERN = re.compile(
     r"\b(Q[1-4]\s*FY\s*\d{2,4}|FY\s*\d{2,4}|H[12]\s*FY\s*\d{2,4})\b",
@@ -17,23 +27,67 @@ PERIOD_PATTERN = re.compile(
 )
 
 
+class AnalysisState(TypedDict, total=False):
+    ticker: str
+    market: MarketType
+    filing_period: str
+    market_metrics: dict[str, Any]
+    retriever: HybridRetriever
+    llm: ChatOllama
+    ratios: list[FinancialRatio]
+    anomalies: list[BalanceSheetAnomaly]
+    memo: InvestmentMemo
+
+
 def _detect_filing_period(filing_text: str) -> str:
     match = PERIOD_PATTERN.search(filing_text[:3000])
     return match.group(1).upper().replace("  ", " ") if match else "Latest Quarter"
 
 
-def _fallback_citation(chunks: list[Chunk], section: str) -> Citation:
-    if chunks:
-        first_line = next(
-            (ln.strip() for ln in chunks[0].text.splitlines() if len(ln.strip()) > 15),
-            chunks[0].text[:160].strip(),
-        )
-        return Citation(
-            page_number=chunks[0].page_number,
-            section=section,
-            quote=first_line[:220],
-        )
-    return Citation(page_number=1, section=section, quote="Submitted periodic filing.")
+def _build_agent_graph():
+    def run_extractor(state: AnalysisState) -> dict[str, object]:
+        return {
+            "ratios": extract_ratios(
+                state["llm"],
+                state["retriever"],
+                state["ticker"],
+                state["filing_period"],
+            )
+        }
+
+    def run_anomaly_hunter(state: AnalysisState) -> dict[str, object]:
+        return {
+            "anomalies": hunt_anomalies(
+                state["llm"],
+                state["retriever"],
+                state["ratios"],
+                state["ticker"],
+                state["filing_period"],
+            )
+        }
+
+    def run_memo_synthesizer(state: AnalysisState) -> dict[str, object]:
+        return {
+            "memo": synthesize_memo(
+                state["llm"],
+                state["ticker"],
+                state["market"],
+                state["filing_period"],
+                state["market_metrics"],
+                state["ratios"],
+                state["anomalies"],
+            )
+        }
+
+    graph = StateGraph(AnalysisState)
+    graph.add_node("extractor", run_extractor)
+    graph.add_node("anomaly_hunter", run_anomaly_hunter)
+    graph.add_node("memo_synthesizer", run_memo_synthesizer)
+    graph.add_edge(START, "extractor")
+    graph.add_edge("extractor", "anomaly_hunter")
+    graph.add_edge("anomaly_hunter", "memo_synthesizer")
+    graph.add_edge("memo_synthesizer", END)
+    return graph.compile()
 
 
 def run_due_diligence(
@@ -44,39 +98,31 @@ def run_due_diligence(
 ) -> AnalysisResult:
     """Entry point called by backend/app/services/analyzer_bridge.py."""
     chunks = split_into_pages(filing_text)
-    retriever = HybridRetriever(chunks)
+    if not chunks:
+        raise ValueError("Filing text must contain non-empty --- PAGE N --- sections.")
+
+    dense_index = DenseVectorIndex(chunks)
+    retriever = HybridRetriever(chunks, dense_index=dense_index)
     filing_period = _detect_filing_period(filing_text)
     company_name = market_metrics.get("company_name") or ticker
 
-    # Placeholder until Agents 1, 2, and 3 (LangGraph + Ollama) are wired in:
-    rev_hits = retriever.search("revenue from operations net profit", top_k=2)
-    ratios: list[FinancialRatio] = []
-    if market_metrics.get("pe_ratio") is not None:
-        pe_val = round(float(market_metrics["pe_ratio"]), 2)
-        ratios.append(
-            FinancialRatio(
-                name="P/E Ratio",
-                value=pe_val,
-                display_value=f"{pe_val:.2f}x",
-                unit="x",
-                period=filing_period,
-                benchmark_value=24.0,
-                status="watch" if pe_val > 35 else "healthy",
-                citation=_fallback_citation(rev_hits or chunks, "Income Statement"),
-            )
-        )
-
-    anomalies: list[BalanceSheetAnomaly] = []
-    verification = verify_citations(chunks, ratios, anomalies)
-
-    memo = InvestmentMemo(
-        executive_summary=f"Initial retrieval pipeline run for {company_name} ({ticker}) for {filing_period}.",
-        bull_case=["Hybrid retrieval and citation verification active."],
-        bear_case=["LLM ratio extraction and anomaly agents pending integration."],
-        key_risks=["Verify full balance sheet and cash flow availability in quarterly filing."],
-        verdict="WATCH",
-        confidence_score=0.5,
+    llm = ChatOllama(
+        model=os.getenv("OLLAMA_MODEL", "qwen2.5:3b"),
+        temperature=0,
     )
+    state = _build_agent_graph().invoke(
+        {
+            "ticker": ticker,
+            "market": market,
+            "filing_period": filing_period,
+            "market_metrics": market_metrics,
+            "retriever": retriever,
+            "llm": llm,
+        }
+    )
+    ratios = state["ratios"]
+    anomalies = state["anomalies"]
+    verification = verify_citations(chunks, ratios, anomalies)
 
     return AnalysisResult(
         ticker=ticker,
@@ -86,6 +132,6 @@ def run_due_diligence(
         engine_mode="local_langgraph",
         ratios=ratios,
         anomalies=anomalies,
-        investment_memo=memo,
+        investment_memo=state["memo"],
         verification=verification,
     )

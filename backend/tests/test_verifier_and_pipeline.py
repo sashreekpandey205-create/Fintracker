@@ -1,5 +1,7 @@
-from app.schemas.analysis import Citation, FinancialRatio
-from ai_engine.pipeline import run_due_diligence
+import pytest
+
+from app.schemas.analysis import Citation, FinancialRatio, InvestmentMemo
+from ai_engine import pipeline
 from ai_engine.rag.chunker import split_into_pages
 from ai_engine.verifier import verify_citations
 
@@ -36,8 +38,41 @@ def test_verifier_catches_hallucinated_quote():
     assert report.hallucination_rate == 0.5
 
 
-def test_pipeline_returns_valid_analysis_result():
-    result = run_due_diligence(
+def test_pipeline_returns_valid_analysis_result(monkeypatch):
+    class EmptyDenseIndex:
+        def __init__(self, chunks):
+            pass
+
+        def search(self, query, top_k=4):
+            return []
+
+    class FakeStructuredOutput:
+        def __init__(self, schema):
+            self.schema = schema
+
+        def invoke(self, prompt):
+            if self.schema is InvestmentMemo:
+                return InvestmentMemo(
+                    executive_summary="Evidence is limited.",
+                    bull_case=[],
+                    bear_case=[],
+                    key_risks=[],
+                    verdict="WATCH",
+                    confidence_score=0.2,
+                )
+            return self.schema()
+
+    class FakeChatOllama:
+        def __init__(self, **kwargs):
+            pass
+
+        def with_structured_output(self, schema):
+            return FakeStructuredOutput(schema)
+
+    monkeypatch.setattr(pipeline, "DenseVectorIndex", EmptyDenseIndex)
+    monkeypatch.setattr(pipeline, "ChatOllama", FakeChatOllama)
+
+    result = pipeline.run_due_diligence(
         ticker="TCS",
         market="NSE",
         filing_text=SAMPLE_FILING,
@@ -46,3 +81,14 @@ def test_pipeline_returns_valid_analysis_result():
     assert result.engine_mode == "local_langgraph"
     assert result.filing_period == "Q2 FY26"
     assert result.verification.hallucination_rate == 0.0
+    assert result.investment_memo.verdict == "WATCH"
+
+
+def test_pipeline_rejects_filing_without_page_markers():
+    with pytest.raises(ValueError, match=r"--- PAGE N ---"):
+        pipeline.run_due_diligence(
+            ticker="TCS",
+            market="NSE",
+            filing_text="Unstructured filing text without page markers.",
+            market_metrics={},
+        )
