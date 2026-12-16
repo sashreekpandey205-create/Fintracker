@@ -1,0 +1,24 @@
+{
+  "filings_evaluated": 1,
+  "ratio_extraction_accuracy": 100.0,
+  "page_citation_accuracy": 100.0,
+  "citation_coverage_rate": 100.0,
+  "anomaly_recall": 50.0,
+  "avg_hallucination_rate_pct": 0.0,
+  "avg_latency_sec": 20.89,
+  "per_filing": [
+    {
+      "filing_id": "INFY_Q1_FY26",
+      "ticker": "INFY",
+      "latency_sec": 20.89,
+      "ratios_matched": 2,
+      "ratios_total": 2,
+      "page_hits": 2,
+      "cited_items": 3,
+      "total_items": 3,
+      "anomalies_hit": 1,
+      "anomalies_total": 2,
+      "hallucination_rate": 0.0
+    }
+  ]
+}

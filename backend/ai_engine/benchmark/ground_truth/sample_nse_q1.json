@@ -1,0 +1,27 @@
+﻿{
+  "filing_id": "INFY_Q1_FY26",
+  "ticker": "INFY",
+  "market": "NSE",
+  "filing_period": "Q1 FY26",
+  "filing_text": "--- PAGE 1 ---\nInfosys Q1 FY26 financial highlights.\n\n--- PAGE 2 ---\nOperating margin for Q1 FY26 stood at 20.8%.\n\n--- PAGE 4 ---\nDebt to equity ratio was 0.11x. Trade receivables increased sharply and there was a change in accounting policy.",
+  "expected_ratios": [
+    {
+      "name": "Operating Margin",
+      "value": 20.8,
+      "unit": "%",
+      "tolerance_abs": 0.25,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.11,
+      "unit": "x",
+      "tolerance_abs": 0.05,
+      "expected_page": 4
+    }
+  ],
+  "expected_anomalies": [
+    "sharp increase in trade receivables",
+    "change in accounting policy"
+  ]
+}
