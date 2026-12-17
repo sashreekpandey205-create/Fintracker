@@ -9,6 +9,7 @@ from .agents.anomaly_hunter import hunt_anomalies
 from .agents.extractor import extract_ratios
 from .agents.memo_synthesizer import synthesize_memo
 from .rag.chunker import Chunk, split_into_pages
+from .rag.context import is_boilerplate_chunk
 from .rag.hybrid_search import HybridRetriever
 from .rag.vector_search import DenseVectorIndex
 from .verifier import verify_citations
@@ -22,7 +23,7 @@ from app.schemas.analysis import (
 )
 
 PERIOD_PATTERN = re.compile(
-    r"\b(Q[1-4]\s*FY\s*\d{2,4}|FY\s*\d{2,4}|H[12]\s*FY\s*\d{2,4})\b",
+    r"\b(Q[1-4]\s*FY\s*'?\d{2,4}|FY\s*'?\d{2,4}|H[12]\s*FY\s*'?\d{2,4})\b",
     re.IGNORECASE,
 )
 
@@ -39,9 +40,30 @@ class AnalysisState(TypedDict, total=False):
     memo: InvestmentMemo
 
 
-def _detect_filing_period(filing_text: str) -> str:
-    match = PERIOD_PATTERN.search(filing_text[:3000])
-    return match.group(1).upper().replace("  ", " ") if match else "Latest Quarter"
+def _detect_filing_period(
+    text: str,
+    form_type: str | None = None,
+    filing_date: str | None = None,
+) -> str:
+    head = (text or "")[:6000]
+    match = PERIOD_PATTERN.search(head)
+    if match:
+        return re.sub(r"\s+", " ", match.group(1).upper())
+
+    match = re.search(
+        r"(?:quarterly|fiscal|annual)?\s*period\s+ended\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})",
+        head,
+        re.IGNORECASE,
+    )
+    if match:
+        label = f"Period Ended {match.group(1)}"
+        return f"{form_type} ({label})" if form_type else label
+
+    if form_type and filing_date:
+        return f"{form_type} ({filing_date})"
+    if filing_date:
+        return str(filing_date)
+    return "Latest Quarter"
 
 
 def _build_agent_graph():
@@ -95,20 +117,24 @@ def run_due_diligence(
     market: MarketType,
     filing_text: str,
     market_metrics: dict,
+    form_type: str | None = None,
+    filing_date: str | None = None,
 ) -> AnalysisResult:
     """Entry point called by backend/app/services/analyzer_bridge.py."""
     chunks = split_into_pages(filing_text)
     if not chunks:
         raise ValueError("Filing text must contain non-empty --- PAGE N --- sections.")
 
-    dense_index = DenseVectorIndex(chunks)
-    retriever = HybridRetriever(chunks, dense_index=dense_index)
-    filing_period = _detect_filing_period(filing_text)
+    retrieval_chunks = [chunk for chunk in chunks if not is_boilerplate_chunk(chunk)]
+    dense_index = DenseVectorIndex(retrieval_chunks)
+    retriever = HybridRetriever(retrieval_chunks, dense_index=dense_index)
+    filing_period = _detect_filing_period(filing_text, form_type, filing_date)
     company_name = market_metrics.get("company_name") or ticker
 
     llm = ChatOllama(
         model=os.getenv("OLLAMA_MODEL", "qwen2.5:3b"),
         temperature=0,
+        num_ctx=4096,
     )
     state = _build_agent_graph().invoke(
         {

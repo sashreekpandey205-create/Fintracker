@@ -80,8 +80,8 @@ def _fallback_memo(
     ratios: list[FinancialRatio],
     anomalies: list[BalanceSheetAnomaly],
 ) -> InvestmentMemo:
-    """Build a deterministic WATCH/CAUTION memo if structured LLM output fails."""
-    verdict = "CAUTION" if len(anomalies) >= 2 else "WATCH"
+    """Build a deterministic WATCH/HOLD memo if structured LLM output fails."""
+    verdict = "WATCH" if len(anomalies) >= 2 else "HOLD"
     return InvestmentMemo(
         executive_summary=(
             f"Preliminary memo for {ticker} ({market}, {filing_period}) based on "

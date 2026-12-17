@@ -72,10 +72,14 @@ def execute_analysis_pipeline(req: AnalyzeRequest) -> AnalysisResult:
     if req.filing_text and req.filing_text.strip():
         filing_text = req.filing_text
         period_label = req.filing_period or "Uploaded Filing"
+        form_type = None
+        filing_date = None
     else:
         filing_doc = fetch_latest_filing(symbol, market=req.market)
         filing_text = filing_doc.text_with_pages
         period_label = req.filing_period or f"{filing_doc.form_type} ({filing_doc.filing_date})"
+        form_type = filing_doc.form_type
+        filing_date = filing_doc.filing_date
 
     return analyze_with_bridge(
         ticker=quote.ticker,
@@ -83,6 +87,8 @@ def execute_analysis_pipeline(req: AnalyzeRequest) -> AnalysisResult:
         filing_text=filing_text,
         market_metrics=quote.model_dump(),
         filing_period=period_label,
+        form_type=form_type,
+        filing_date=filing_date,
     )
 
 
@@ -102,6 +108,8 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
         if req.filing_text and req.filing_text.strip():
             filing_text = req.filing_text
             period_label = req.filing_period or "Uploaded Filing"
+            form_type = None
+            filing_date = None
         else:
             update_job(
                 job_id,
@@ -112,6 +120,8 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
             filing_doc = fetch_latest_filing(symbol, market=req.market)
             filing_text = filing_doc.text_with_pages
             period_label = req.filing_period or f"{filing_doc.form_type} ({filing_doc.filing_date})"
+            form_type = filing_doc.form_type
+            filing_date = filing_doc.filing_date
 
         update_job(
             job_id,
@@ -125,6 +135,8 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
             filing_text=filing_text,
             market_metrics=quote.model_dump(),
             filing_period=period_label,
+            form_type=form_type,
+            filing_date=filing_date,
         )
 
         update_job(

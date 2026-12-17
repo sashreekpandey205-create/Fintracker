@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.schemas.analysis import BalanceSheetAnomaly, FinancialRatio
 from ..rag.hybrid_search import HybridRetriever
+from ..rag.context import format_context
 
 
 class AnomalyExtraction(BaseModel):
@@ -71,12 +72,9 @@ def hunt_anomalies(
     chunks = retriever.search(
         "balance sheet trade receivables inventory payables borrowings debt "
         "operating cash flow financing cash flow current assets current liabilities",
-        top_k=8,
+        top_k=4,
     )
-    context = "\n\n".join(
-        f"--- PAGE {chunk.page_number} ---\n{chunk.text[:6000]}"
-        for chunk in chunks
-    )
+    context = format_context(chunks)
     if not context:
         return []
 

@@ -268,6 +268,8 @@ def analyze_with_bridge(
     filing_text: str,
     market_metrics: dict,
     filing_period: Optional[str] = None,
+    form_type: Optional[str] = None,
+    filing_date: Optional[str] = None,
 ) -> AnalysisResult:
     """Route analysis either to Person A's local LangGraph pipeline or the Demo Engine."""
     period_label = filing_period or "Latest Quarter"
@@ -281,11 +283,17 @@ def analyze_with_bridge(
                 "with run_due_diligence(...) was not found yet."
             ) from exc
 
+        metadata = {}
+        if form_type is not None:
+            metadata["form_type"] = form_type
+        if filing_date is not None:
+            metadata["filing_date"] = filing_date
         result = run_due_diligence(
             ticker=ticker,
             market=market,
             filing_text=filing_text,
             market_metrics=market_metrics,
+            **metadata,
         )
         return AnalysisResult.model_validate(result)
 

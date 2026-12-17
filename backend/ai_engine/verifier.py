@@ -15,6 +15,26 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _collapse_alnum(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def _quote_supported(quote: str, page_text: str, min_overlap: float = 0.75) -> bool:
+    if not quote or not page_text:
+        return False
+
+    q_col = _collapse_alnum(quote)
+    p_col = _collapse_alnum(page_text)
+    if q_col and q_col in p_col:
+        return True
+
+    q_tokens = {token for token in re.findall(r"[a-z0-9]+", quote.lower()) if len(token) > 1}
+    p_tokens = {token for token in re.findall(r"[a-z0-9]+", page_text.lower()) if len(token) > 1}
+    if not q_tokens:
+        return False
+    return len(q_tokens & p_tokens) / len(q_tokens) >= min_overlap
+
+
 def _citation_exists(citation: Citation, page_map: dict[int, str]) -> bool:
     page_text = page_map.get(citation.page_number)
     if not page_text:
@@ -22,7 +42,7 @@ def _citation_exists(citation: Citation, page_map: dict[int, str]) -> bool:
     norm_quote = _normalize(citation.quote)
     if len(norm_quote) < 4:
         return False
-    return norm_quote in page_text
+    return _quote_supported(norm_quote, page_text)
 
 
 def verify_citations(

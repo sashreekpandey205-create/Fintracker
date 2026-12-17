@@ -5,10 +5,11 @@ from unittest.mock import patch
 from langchain_core.embeddings import Embeddings
 
 from ai_engine.agents.anomaly_hunter import hunt_anomalies
-from ai_engine.agents.extractor import extract_ratios
+from ai_engine.agents.extractor import _parse_ratios_payload, extract_ratios
 from ai_engine.agents.memo_synthesizer import synthesize_memo
 from ai_engine.pipeline import run_due_diligence
-from ai_engine.rag.chunker import split_into_pages
+from ai_engine.rag.chunker import Chunk, split_into_pages
+from ai_engine.rag.context import format_context, is_boilerplate_chunk
 from ai_engine.rag.hybrid_search import HybridRetriever
 from ai_engine.rag.vector_search import DenseVectorIndex
 from app.schemas.analysis import (
@@ -104,6 +105,34 @@ def test_dense_vector_index_and_hybrid_rrf():
     assert all(c.page_number in {1, 2, 3} for c in merged)
 
 
+def test_context_budget_boilerplate_filter_and_ratio_normalization():
+    chunks = [Chunk(page_number=i, text="x" * 3000) for i in range(1, 6)]
+    context = format_context(chunks)
+    assert len(context) <= 10_000
+    assert "x" * 2500 in context
+    assert "x" * 2501 not in context
+    assert is_boilerplate_chunk(
+        Chunk(6, "Digitally signed by Example\nChief Executive Officer\nCompany Secretary\nDIN: 123")
+    )
+    assert not is_boilerplate_chunk(Chunk(7, "Revenue increased by 12 percent."))
+
+    sample_ratio, _, _ = _sample_outputs()
+    valid = sample_ratio.model_dump(mode="json")
+    junk = {
+        **valid,
+        "name": "Digitally signed by",
+        "value": None,
+        "display_value": "N/A",
+    }
+    no_number = {**valid, "name": "Unquantified metric", "value": None, "display_value": "N/A"}
+    normalized = _parse_ratios_payload(
+        {"ratios": [{**valid, "status": "warning"}, junk, no_number]},
+        "Q2 FY26",
+    )
+    assert len(normalized) == 1
+    assert normalized[0].status == "watch"
+
+
 def test_agents_with_mocked_ollama():
     chunks = split_into_pages(FILING_TEXT)
     hybrid = HybridRetriever(chunks, dense_index=None)
@@ -173,8 +202,18 @@ def test_synthesize_memo_fallback_on_invalid_output():
     )
 
     assert isinstance(memo, InvestmentMemo)
-    assert memo.verdict == "WATCH"
+    assert memo.verdict == "HOLD"
     assert 0.0 <= memo.confidence_score <= 1.0
+    multiple_anomalies = synthesize_memo(
+        mock_llm,
+        "INFY",
+        "NSE",
+        "Q2 FY26",
+        {},
+        [sample_ratio],
+        [sample_anomaly, sample_anomaly],
+    )
+    assert multiple_anomalies.verdict == "WATCH"
 
 
 def test_run_due_diligence_end_to_end_graph():
@@ -205,7 +244,7 @@ def test_run_due_diligence_end_to_end_graph():
 
     with (
         patch(
-            "langchain_huggingface.HuggingFaceEmbeddings",
+            "ai_engine.rag.vector_search.HuggingFaceEmbeddings",
             side_effect=lambda *args, **kwargs: FakeEmbeddings(),
         ),
         patch(
