@@ -95,3 +95,14 @@ export async function fetchAnalysisStatus(
 ): Promise<AnalysisJobStatus> {
   return requestJson<AnalysisJobStatus>(`/api/analyze/status/${jobId}`, { signal });
 }
+
+export async function cancelAnalysisJob(jobId: string): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/api/analyze/cancel/${jobId}`, {
+      method: "POST",
+      keepalive: true,
+    });
+  } catch {
+    // Best-effort cancellation; ignore network errors
+  }
+}

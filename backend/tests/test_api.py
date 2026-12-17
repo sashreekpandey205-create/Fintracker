@@ -57,7 +57,8 @@ def _sample_filing(ticker: str = "AAPL", market: str = "SEC") -> FilingDocument:
     )
 
 
-def test_health_endpoint():
+def test_health_endpoint(monkeypatch):
+    monkeypatch.setattr("app.main.settings.ai_engine_mode", "demo")
     resp = client.get("/api/health")
     assert resp.status_code == 200
     body = resp.json()
@@ -106,6 +107,7 @@ def test_filings_endpoints(monkeypatch):
 
 
 def test_analyze_sync_and_async_job(monkeypatch):
+    monkeypatch.setattr(analyzer_bridge.settings, "ai_engine_mode", "demo")
     monkeypatch.setattr(
         job_store,
         "fetch_market_quote",
@@ -138,6 +140,17 @@ def test_analyze_sync_and_async_job(monkeypatch):
 
     missing_resp = client.get("/api/analyze/status/doesnotexist")
     assert missing_resp.status_code == 404
+
+
+def test_cancel_analysis_job_endpoint():
+    job = job_store.create_job("TCS.NS", "NSE")
+    cancel_resp = client.post(f"/api/analyze/cancel/{job.job_id}")
+    assert cancel_resp.status_code == 200
+    assert cancel_resp.json()["status"] == "cancelled"
+    assert job_store.is_job_cancelled(job.job_id) is True
+
+    missing_cancel = client.post("/api/analyze/cancel/doesnotexist")
+    assert missing_cancel.status_code == 404
 
 
 def test_bridge_local_langgraph_mode(monkeypatch):

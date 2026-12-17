@@ -30,6 +30,15 @@ def _sec_headers() -> dict[str, str]:
     }
 
 
+def _clean_pdf_page_text(raw_text: str) -> str:
+    """Normalize PDF-extracted text by stripping control characters and collapsing excess spaces."""
+    # Remove invisible control chars except newline/tab
+    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", raw_text)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
 def extract_text_from_pdf_bytes(
     pdf_bytes: bytes,
     max_pages: int = 60,
@@ -44,7 +53,7 @@ def extract_text_from_pdf_bytes(
     limit = min(total_pdf_pages, max_pages)
     for page_idx in range(limit):
         raw_text = reader.pages[page_idx].extract_text() or ""
-        cleaned = re.sub(r"\n{3,}", "\n\n", raw_text).strip()
+        cleaned = _clean_pdf_page_text(raw_text)
         if cleaned:
             pages_out.append(f"--- PAGE {page_idx + 1} ---\n{cleaned}")
 
@@ -134,7 +143,7 @@ def lookup_sec_cik(
 def fetch_sec_latest_filing(
     ticker: str,
     form_types: tuple[str, ...] = ("10-Q", "10-K"),
-    max_pages: int = 60,
+    max_pages: int = 80,
     client: Optional[httpx.Client] = None,
 ) -> FilingDocument:
     """Download and extract the latest 10-Q or 10-K filing from SEC EDGAR."""
@@ -195,11 +204,52 @@ def fetch_sec_latest_filing(
             http.close()
 
 
+def _score_nse_announcement(item: dict) -> int:
+    """Rank NSE corporate announcements so financial statement PDFs beat notices/presentations."""
+    att = str(item.get("attchmntFile") or "").lower()
+    if not att.endswith(".pdf"):
+        return -100
+
+    desc = str(item.get("desc") or "").lower()
+    text = str(item.get("attchmntText") or "").lower()
+    combined = f"{desc} {text}"
+
+    # Exclude non-statement disclosures unless nothing else exists
+    for negative in (
+        "intimation",
+        "analyst",
+        "investor meet",
+        "presentation",
+        "transcript",
+        "conference call",
+        "audio",
+        "press release",
+        "notice",
+    ):
+        if negative in combined:
+            return -10
+
+    score = 0
+    for kw, pts in (
+        ("financial result", 5),
+        ("unaudited", 4),
+        ("audited", 4),
+        ("consolidated", 3),
+        ("standalone", 3),
+        ("statement", 2),
+        ("quarter", 2),
+        ("result", 1),
+    ):
+        if kw in combined:
+            score += pts
+    return score
+
+
 def fetch_nse_filing(ticker: str, max_pages: int = 60) -> FilingDocument:
     """
     Attempt to fetch the latest NSE corporate financial result PDF.
-    Because NSE blocks many automated/cloud IPs with Akamai WAF, falls back cleanly
-    to structured yfinance quarterly statement tables so Indian stocks always work.
+    Ranks candidate PDFs to prefer actual financial results over meeting notices/presentations.
+    Falls back cleanly to structured yfinance quarterly statement tables if unavailable.
     """
     symbol_yf = normalize_ticker(ticker, market="NSE")
     nse_symbol = symbol_yf.replace(".NS", "").replace(".BO", "")
@@ -223,27 +273,31 @@ def fetch_nse_filing(ticker: str, max_pages: int = 60) -> FilingDocument:
             resp = http.get(ann_url)
             if resp.status_code == 200:
                 items = resp.json()
-                for item in items if isinstance(items, list) else []:
+                candidates = [
+                    (item, _score_nse_announcement(item))
+                    for item in (items if isinstance(items, list) else [])
+                    if isinstance(item, dict)
+                ]
+                candidates = [pair for pair in candidates if pair[1] > 0]
+                candidates.sort(key=lambda pair: pair[1], reverse=True)
+
+                for item, _ in candidates[:3]:
                     att = str(item.get("attchmntFile") or "")
-                    desc = str(item.get("desc") or "").lower()
-                    if att.lower().endswith(".pdf") and (
-                        "result" in desc or "financial" in desc or "quarter" in desc
-                    ):
-                        pdf_resp = http.get(att)
-                        if pdf_resp.status_code == 200 and pdf_resp.content[:4] == b"%PDF":
-                            paged_text, total_pages = extract_text_from_pdf_bytes(
-                                pdf_resp.content, max_pages=max_pages
-                            )
-                            return FilingDocument(
-                                ticker=symbol_yf,
-                                company_name=item.get("sm_name") or nse_symbol,
-                                market="NSE",
-                                form_type="NSE-Financial-Results-PDF",
-                                filing_date=str(item.get("an_dt") or "Recent"),
-                                source_url=att,
-                                total_pages=total_pages,
-                                text_with_pages=paged_text,
-                            )
+                    pdf_resp = http.get(att)
+                    if pdf_resp.status_code == 200 and pdf_resp.content[:4] == b"%PDF":
+                        paged_text, total_pages = extract_text_from_pdf_bytes(
+                            pdf_resp.content, max_pages=max_pages
+                        )
+                        return FilingDocument(
+                            ticker=symbol_yf,
+                            company_name=item.get("sm_name") or nse_symbol,
+                            market="NSE",
+                            form_type="NSE-Financial-Results-PDF",
+                            filing_date=str(item.get("an_dt") or "Recent"),
+                            source_url=att,
+                            total_pages=total_pages,
+                            text_with_pages=paged_text,
+                        )
     except Exception:
         # Gracefully fall back to yfinance financial tables below
         pass
