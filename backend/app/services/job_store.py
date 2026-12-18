@@ -10,12 +10,13 @@ from app.services.filings import fetch_latest_filing
 from app.services.market_data import fetch_market_quote, normalize_ticker
 
 _JOBS: dict[str, AnalysisJobStatus] = {}
+_CANCELLED_JOBS: set[str] = set()
 _JOBS_LOCK = Lock()
 _MAX_STORED_JOBS = 100
 
 
 def create_job(ticker: str, market: str) -> AnalysisJobStatus:
-    """Register a new queued analysis job and return its initial status."""
+    """Register a new queued analysis job, cancelling any prior in-flight jobs."""
     job_id = uuid4().hex[:10]
     job = AnalysisJobStatus(
         job_id=job_id,
@@ -26,11 +27,50 @@ def create_job(ticker: str, market: str) -> AnalysisJobStatus:
         message="Job queued. Preparing market data lookup...",
     )
     with _JOBS_LOCK:
+        # Cancel any prior non-terminal jobs so stale requests do not queue behind Ollama
+        for existing_id, existing_job in list(_JOBS.items()):
+            if existing_job.status not in ("completed", "cancelled", "failed"):
+                _CANCELLED_JOBS.add(existing_id)
+                _JOBS[existing_id] = existing_job.model_copy(
+                    update={
+                        "status": "cancelled",
+                        "progress": 100,
+                        "message": "Cancelled by newer request.",
+                    }
+                )
+
         if len(_JOBS) >= _MAX_STORED_JOBS:
             oldest_key = next(iter(_JOBS))
             _JOBS.pop(oldest_key, None)
+            _CANCELLED_JOBS.discard(oldest_key)
         _JOBS[job_id] = job
     return job
+
+
+def cancel_job(job_id: str) -> AnalysisJobStatus | None:
+    """Mark an in-flight job as cancelled so it aborts before heavy AI inference."""
+    with _JOBS_LOCK:
+        existing = _JOBS.get(job_id)
+        if existing is None:
+            return None
+        _CANCELLED_JOBS.add(job_id)
+        if existing.status in ("completed", "cancelled", "failed"):
+            return existing
+        updated = existing.model_copy(
+            update={
+                "status": "cancelled",
+                "progress": 100,
+                "message": "Analysis cancelled.",
+            }
+        )
+        _JOBS[job_id] = updated
+        return updated
+
+
+def is_job_cancelled(job_id: str) -> bool:
+    """Check whether a job was cancelled by the client or superseded."""
+    with _JOBS_LOCK:
+        return job_id in _CANCELLED_JOBS
 
 
 def update_job(
@@ -93,8 +133,11 @@ def execute_analysis_pipeline(req: AnalyzeRequest) -> AnalysisResult:
 
 
 def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
-    """Background task executing each stage while updating progress for UI polling."""
+    """Background task executing each stage while checking for cancellation."""
     try:
+        if is_job_cancelled(job_id):
+            return
+
         symbol = normalize_ticker(req.ticker, req.market)
 
         update_job(
@@ -104,6 +147,8 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
             message=f"Fetching live market price & ratios for {symbol}...",
         )
         quote = fetch_market_quote(symbol, market=req.market)
+        if is_job_cancelled(job_id):
+            return
 
         if req.filing_text and req.filing_text.strip():
             filing_text = req.filing_text
@@ -123,6 +168,9 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
             form_type = filing_doc.form_type
             filing_date = filing_doc.filing_date
 
+        if is_job_cancelled(job_id):
+            return
+
         update_job(
             job_id,
             status="running_agents",
@@ -139,6 +187,9 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
             filing_date=filing_date,
         )
 
+        if is_job_cancelled(job_id):
+            return
+
         update_job(
             job_id,
             status="completed",
@@ -147,6 +198,8 @@ def run_analysis_job(job_id: str, req: AnalyzeRequest) -> None:
             result=result,
         )
     except Exception as exc:
+        if is_job_cancelled(job_id):
+            return
         update_job(
             job_id,
             status="failed",

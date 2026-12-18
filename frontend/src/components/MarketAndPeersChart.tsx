@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Area,
   AreaChart,
@@ -36,12 +36,19 @@ const MODES: {
   { id: "price_3m", label: "3M Price", unit: "", multiplier: 1 },
 ];
 
+const emptySubscribe = () => () => {};
+
 export function MarketAndPeersChart({
   primaryQuote,
   peerQuotes,
   failedTickers,
 }: MarketAndPeersChartProps) {
   const [mode, setMode] = useState<ChartMode>("pe_ratio");
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const activeMode = MODES.find((m) => m.id === mode) ?? MODES[0];
 
   const barData = peerQuotes.map((q) => {
@@ -106,10 +113,14 @@ export function MarketAndPeersChart({
         </p>
       )}
 
-      <div className="h-56 w-full">
-        {mode === "price_3m" ? (
+      <div className="h-56 w-full min-w-0">
+        {!mounted ? (
+          <div className="h-full flex items-center justify-center text-xs text-[#474647]/45">
+            Loading chart...
+          </div>
+        ) : mode === "price_3m" ? (
           primaryQuote.history.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
               <AreaChart data={primaryQuote.history}>
                 <defs>
                   <linearGradient id="northstarArea" x1="0" y1="0" x2="0" y2="1">
@@ -161,7 +172,7 @@ export function MarketAndPeersChart({
             </div>
           )
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
             <BarChart data={barData} barCategoryGap="24%">
               <CartesianGrid
                 strokeDasharray="2 3"

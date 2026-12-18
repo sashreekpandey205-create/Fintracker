@@ -84,6 +84,7 @@ JobStage = Literal[
     "fetching_filing",
     "running_agents",
     "completed",
+    "cancelled",
     "failed",
 ]
 

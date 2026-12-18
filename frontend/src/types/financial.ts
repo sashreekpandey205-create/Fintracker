@@ -108,6 +108,7 @@ export type JobStage =
   | "fetching_filing"
   | "running_agents"
   | "completed"
+  | "cancelled"
   | "failed";
 
 export interface AnalysisJobStatus {

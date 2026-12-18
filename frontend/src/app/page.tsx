@@ -9,6 +9,7 @@ import { MarketAndPeersChart } from "@/components/MarketAndPeersChart";
 import { MemoFeed } from "@/components/MemoFeed";
 import { Sidebar, type NavSection } from "@/components/Sidebar";
 import {
+  cancelAnalysisJob,
   fetchAnalysisStatus,
   fetchComparison,
   fetchHealth,
@@ -55,6 +56,7 @@ export default function DashboardPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const activeJobIdRef = useRef<string | null>(null);
   const requestSeqRef = useRef<number>(0);
 
   const ratiosRef = useRef<HTMLDivElement | null>(null);
@@ -69,6 +71,10 @@ export default function DashboardPage() {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
+    }
+    if (activeJobIdRef.current) {
+      void cancelAnalysisJob(activeJobIdRef.current);
+      activeJobIdRef.current = null;
     }
   }
 
@@ -110,7 +116,12 @@ export default function DashboardPage() {
     setIsRunning(false);
   }
 
-  async function runForTicker(targetTicker: string, targetMarket: MarketType, targetPeers: string) {
+  async function runForTicker(
+    targetTicker: string,
+    targetMarket: MarketType,
+    targetPeers: string,
+    overrideUploadedFiling?: FilingDocument | null
+  ) {
     const primary = targetTicker.trim().toUpperCase();
     if (!primary) {
       setErrorMsg("Enter a ticker symbol first.");
@@ -121,6 +132,9 @@ export default function DashboardPage() {
     const reqId = requestSeqRef.current;
     const controller = new AbortController();
     abortControllerRef.current = controller;
+
+    const filingToUse =
+      overrideUploadedFiling !== undefined ? overrideUploadedFiling : uploadedFiling;
 
     setIsRunning(true);
     setErrorMsg(null);
@@ -143,17 +157,21 @@ export default function DashboardPage() {
           {
             ticker: primary,
             market: targetMarket,
-            filing_text: uploadedFiling?.text_with_pages,
-            filing_period: uploadedFiling
-              ? `${uploadedFiling.form_type} (${uploadedFiling.total_pages}p)`
+            filing_text: filingToUse?.text_with_pages,
+            filing_period: filingToUse
+              ? `${filingToUse.form_type} (${filingToUse.total_pages}p)`
               : undefined,
           },
           controller.signal
         ),
       ]);
 
-      if (requestSeqRef.current !== reqId) return;
+      if (requestSeqRef.current !== reqId) {
+        void cancelAnalysisJob(startedJob.job_id);
+        return;
+      }
 
+      activeJobIdRef.current = startedJob.job_id;
       setQuote(quoteRes);
       setComparison(compareRes);
       setJob(startedJob);
@@ -171,13 +189,22 @@ export default function DashboardPage() {
               clearInterval(pollTimerRef.current);
               pollTimerRef.current = null;
             }
+            activeJobIdRef.current = null;
             setAnalysis(latest.result);
+            setIsRunning(false);
+          } else if (latest.status === "cancelled") {
+            if (pollTimerRef.current) {
+              clearInterval(pollTimerRef.current);
+              pollTimerRef.current = null;
+            }
+            activeJobIdRef.current = null;
             setIsRunning(false);
           } else if (latest.status === "failed") {
             if (pollTimerRef.current) {
               clearInterval(pollTimerRef.current);
               pollTimerRef.current = null;
             }
+            activeJobIdRef.current = null;
             setErrorMsg(latest.error || "Analysis job failed.");
             setIsRunning(false);
           }
@@ -188,6 +215,7 @@ export default function DashboardPage() {
             clearInterval(pollTimerRef.current);
             pollTimerRef.current = null;
           }
+          activeJobIdRef.current = null;
           setErrorMsg(
             pollErr instanceof Error ? pollErr.message : "Lost connection while polling."
           );
@@ -212,7 +240,7 @@ export default function DashboardPage() {
     const nextPeers = DEFAULTS[nextMarket].peers;
     setPeersInput(nextPeers);
     setUploadedFiling(null);
-    void runForTicker(nextTicker, nextMarket, nextPeers);
+    void runForTicker(nextTicker, nextMarket, nextPeers, null);
   }
 
   function handleSidebarSearch() {
@@ -223,7 +251,8 @@ export default function DashboardPage() {
     setMarket(inferredMarket);
     setTicker(cleaned);
     setSearchQuery("");
-    void runForTicker(cleaned, inferredMarket, peersInput);
+    setUploadedFiling(null);
+    void runForTicker(cleaned, inferredMarket, peersInput, null);
   }
 
   async function handlePdfUpload(e: React.ChangeEvent<HTMLInputElement>) {

@@ -15,7 +15,8 @@ function statusColor(status: FinancialRatio["status"]): string {
 }
 
 function barPercent(ratio: FinancialRatio): number {
-  const val = Math.abs(ratio.value ?? 0);
+  if (ratio.value === null || ratio.value === undefined) return 0;
+  const val = Math.abs(ratio.value);
   const bench = Math.abs(ratio.benchmark_value ?? val);
   const maxRef = Math.max(val, bench * 1.4, 1);
   return Math.min(100, Math.max(10, (val / maxRef) * 100));
@@ -48,11 +49,11 @@ export function FilingRatiosPanel({
             return (
               <div key={`${ratio.name}-${idx}`} className="space-y-1.5">
                 <div className="grid grid-cols-12 items-center gap-3">
-                  <div className="col-span-4 truncate text-xs font-medium text-[#474647]">
+                  <div className="col-span-4 truncate text-xs font-medium text-[#474647]" title={ratio.name}>
                     {ratio.name}
                   </div>
 
-                  <div className="col-span-5">
+                  <div className="col-span-4">
                     <div className="h-3.5 w-full rounded-[3px] bg-[#F3F4F6] overflow-hidden">
                       <div
                         className="h-full rounded-[3px] transition-all duration-300"
@@ -65,14 +66,17 @@ export function FilingRatiosPanel({
                     </div>
                   </div>
 
-                  <div className="col-span-3 flex items-center justify-end gap-2 tabular-nums">
-                    <span className="text-xs font-semibold text-[#474647]">
+                  <div className="col-span-4 flex items-center justify-end gap-2 tabular-nums">
+                    <span
+                      className="text-xs font-semibold text-[#474647] truncate max-w-[96px]"
+                      title={ratio.display_value}
+                    >
                       {ratio.display_value}
                     </span>
                     <button
                       type="button"
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className={`text-[11px] font-mono px-1.5 py-0.5 rounded border transition ${
+                      className={`shrink-0 text-[11px] font-mono px-1.5 py-0.5 rounded border transition ${
                         isOpen
                           ? "bg-[#2D7DD2] text-white border-[#2D7DD2]"
                           : "bg-[#F7F8FA] text-[#474647]/75 border-[#E5E7EB] hover:border-[#2D7DD2]"

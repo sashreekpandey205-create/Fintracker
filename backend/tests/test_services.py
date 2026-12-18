@@ -119,3 +119,31 @@ def test_fetch_sec_latest_filing_mocked():
     assert doc.filing_date == "2026-11-01"
     assert "--- PAGE 1 ---" in doc.text_with_pages
     assert "Revenue was $94.9 billion." in doc.text_with_pages
+
+
+def test_score_nse_announcement_prefers_financial_results():
+    presentation = {
+        "attchmntFile": "https://example.com/pres.pdf",
+        "desc": "Investor Presentation on Q2 Financial Results",
+    }
+    intimation = {
+        "attchmntFile": "https://example.com/notice.pdf",
+        "desc": "Intimation of Board Meeting for Financial Results",
+    }
+    results_pdf = {
+        "attchmntFile": "https://example.com/results.pdf",
+        "desc": "Unaudited Consolidated Financial Results for Q2 FY26",
+    }
+
+    assert filings._score_nse_announcement(presentation) < 0
+    assert filings._score_nse_announcement(intimation) < 0
+    assert filings._score_nse_announcement(results_pdf) > 0
+
+
+def test_clean_pdf_page_text_strips_control_chars_and_spaces():
+    raw = "Revenue\x00   was   INR\t\t4,210 Cr\n\n\n\nNet Profit 512 Cr"
+    cleaned = filings._clean_pdf_page_text(raw)
+    assert "\x00" not in cleaned
+    assert "   " not in cleaned
+    assert "\n\n\n" not in cleaned
+    assert "Revenue was INR 4,210 Cr" in cleaned

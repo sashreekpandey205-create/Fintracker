@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from app.schemas.analysis import AnalysisResult
 from app.schemas.market import AnalysisJobStatus, AnalyzeRequest
 from app.services.job_store import (
+    cancel_job,
     create_job,
     execute_analysis_pipeline,
     get_job,
@@ -54,6 +55,15 @@ def start_analysis_job(
 def get_analysis_job_status(job_id: str) -> AnalysisJobStatus:
     """Poll the current stage, progress percentage, and final result for a job."""
     job = get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+    return job
+
+
+@router.post("/cancel/{job_id}", response_model=AnalysisJobStatus)
+def cancel_analysis_job(job_id: str) -> AnalysisJobStatus:
+    """Cancel an in-flight analysis job when the user switches tickers."""
+    job = cancel_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
     return job
