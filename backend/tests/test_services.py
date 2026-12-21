@@ -147,3 +147,50 @@ def test_clean_pdf_page_text_strips_control_chars_and_spaces():
     assert "   " not in cleaned
     assert "\n\n\n" not in cleaned
     assert "Revenue was INR 4,210 Cr" in cleaned
+
+
+def test_fetch_market_quote_cloud_fallback_when_info_blocked(monkeypatch):
+    class BlockedInfoTicker:
+        def __init__(self, symbol: str):
+            self.symbol = symbol
+            self.info = {}
+            self.fast_info = {
+                "lastPrice": 340.0,
+                "previousClose": 335.0,
+                "marketCap": 5_000_000_000_000.0,
+                "yearHigh": 360.0,
+                "yearLow": 240.0,
+                "currency": "USD",
+            }
+            self.quarterly_income_stmt = pd.DataFrame(
+                {
+                    "2026-09-30": [100_000_000_000.0, 25_000_000_000.0],
+                    "2026-06-30": [90_000_000_000.0, 22_000_000_000.0],
+                    "2026-03-31": [95_000_000_000.0, 23_000_000_000.0],
+                    "2025-12-31": [115_000_000_000.0, 30_000_000_000.0],
+                },
+                index=["Total Revenue", "Net Income"],
+            )
+            self.quarterly_balance_sheet = pd.DataFrame(
+                {
+                    "2026-09-30": [80_000_000_000.0, 100_000_000_000.0],
+                },
+                index=["Total Debt", "Stockholders Equity"],
+            )
+
+        def history(self, period: str = "3mo"):
+            dates = pd.to_datetime(["2026-12-19", "2026-12-20"])
+            return pd.DataFrame({"Close": [335.0, 340.0], "Volume": [100, 200]}, index=dates)
+
+    monkeypatch.setattr(market_data.yf, "Ticker", BlockedInfoTicker)
+
+    quote = market_data.fetch_market_quote("AAPL", market="SEC")
+    assert quote.company_name == "Apple Inc."
+    assert quote.market_cap == 5_000_000_000_000.0
+    assert quote.fifty_two_week_high == 360.0
+    assert quote.fifty_two_week_low == 240.0
+    assert quote.pe_ratio == 50.0  # 5T / (25+22+23+30 = 100B)
+    assert quote.price_to_book == 50.0
+    assert quote.debt_to_equity == 0.8
+    assert quote.roe == 1.0
+    assert quote.profit_margin == 0.25
