@@ -1,9 +1,10 @@
 import pytest
 
 from app.schemas.analysis import Citation, FinancialRatio, InvestmentMemo
+from ai_engine.agents.extractor import RatioExtraction
 from ai_engine import pipeline
 from ai_engine.rag.chunker import split_into_pages
-from ai_engine.verifier import verify_citations
+from ai_engine.verifier import _quote_supported, verify_citations
 
 SAMPLE_FILING = """--- PAGE 1 ---
 Statement of Unaudited Financial Results for Q2 FY26
@@ -38,6 +39,17 @@ def test_verifier_catches_hallucinated_quote():
     assert report.hallucination_rate == 0.5
 
 
+def test_verifier_handles_pdf_spacing_and_punctuation_differences():
+    assert _quote_supported(
+        "Revenue from operations stood at INR 4,210 Cr.",
+        "RevenuefromoperationsstoodatINR4210Cr",
+    )
+    assert _quote_supported(
+        "year-over-year revenue increased 12 percent",
+        "Year over year revenue increased by 12 percent",
+    )
+
+
 def test_pipeline_returns_valid_analysis_result(monkeypatch):
     class EmptyDenseIndex:
         def __init__(self, chunks):
@@ -60,14 +72,37 @@ def test_pipeline_returns_valid_analysis_result(monkeypatch):
                     verdict="WATCH",
                     confidence_score=0.2,
                 )
+            if self.schema is RatioExtraction:
+                return RatioExtraction(ratios=[FinancialRatio(
+                    name="Revenue",
+                    value=4210.0,
+                    display_value="4,210 Cr",
+                    unit="INR_Cr",
+                    period="Q2 FY26",
+                    citation=Citation(
+                        page_number=1,
+                        quote="Revenue from operations stood at INR 4,210 Cr.",
+                    ),
+                )])
             return self.schema()
 
     class FakeChatOllama:
         def __init__(self, **kwargs):
             pass
 
-        def with_structured_output(self, schema):
-            return FakeStructuredOutput(schema)
+        def with_structured_output(self, schema, include_raw=False, **kwargs):
+            runner = FakeStructuredOutput(schema)
+            if include_raw:
+                class RawWrapper:
+                    def invoke(self, prompt):
+                        return {
+                            "raw": None,
+                            "parsed": runner.invoke(prompt),
+                            "parsing_error": None,
+                        }
+
+                return RawWrapper()
+            return runner
 
     monkeypatch.setattr(pipeline, "DenseVectorIndex", EmptyDenseIndex)
     monkeypatch.setattr(pipeline, "ChatOllama", FakeChatOllama)
@@ -82,6 +117,8 @@ def test_pipeline_returns_valid_analysis_result(monkeypatch):
     assert result.filing_period == "Q2 FY26"
     assert result.verification.hallucination_rate == 0.0
     assert result.investment_memo.verdict == "WATCH"
+    assert result.ratios
+    assert result.investment_memo.executive_summary
 
 
 def test_pipeline_rejects_filing_without_page_markers():
@@ -92,3 +129,20 @@ def test_pipeline_rejects_filing_without_page_markers():
             filing_text="Unstructured filing text without page markers.",
             market_metrics={},
         )
+
+
+def test_detect_filing_period_supports_sec_period_and_metadata():
+    assert pipeline._detect_filing_period(
+        "For the quarterly period ended June 30, 2026",
+        form_type="10-Q",
+    ) == "10-Q (Period Ended June 30, 2026)"
+    assert pipeline._detect_filing_period(
+        "Annual report for FY2026",
+        form_type="10-K",
+        filing_date="2026-11-01",
+    ) == "FY2026"
+    assert pipeline._detect_filing_period(
+        "No period stated",
+        form_type="10-Q",
+        filing_date="2026-11-01",
+    ) == "10-Q (2026-11-01)"
