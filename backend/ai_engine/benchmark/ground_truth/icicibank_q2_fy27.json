@@ -1,0 +1,24 @@
+{
+  "filing_id": "ICICIBANK_Q2_FY27",
+  "ticker": "ICICIBANK",
+  "market": "NSE",
+  "filing_period": "Q2 FY27",
+  "filing_text": "--- PAGE 1 ---\nICICI Bank Limited (ICICIBANK) Quarterly Financial Results for Q2 FY27 (ended 2026-09-30).\nConsolidated financial statements prepared in INR Cr.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q2 FY27):\nTotal revenue stood at INR 40,153.2 INR Cr. Net profit for the quarter was INR 16,333.2 INR Cr. Net Profit Margin was 40.68%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q2 FY27):\nTotal borrowings were INR 295,561.4 INR Cr against shareholders' equity of INR 390,524.5 INR Cr. Debt-to-Equity ratio stood at 0.76x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nWorking capital and liquidity metrics remained stable during the period.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 40.68,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.76,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": []
+}

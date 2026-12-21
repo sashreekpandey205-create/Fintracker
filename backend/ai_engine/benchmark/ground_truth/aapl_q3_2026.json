@@ -1,0 +1,27 @@
+{
+  "filing_id": "AAPL_Q3_2026",
+  "ticker": "AAPL",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nApple Inc. (AAPL) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $114.5 USD billion. Net profit for the quarter was $30.7 USD billion. Net Profit Margin was 26.83%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $80.1 USD billion against shareholders' equity of $112.1 USD billion. Debt-to-Equity ratio stood at 0.71x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $28.1 USD billion. Operating cash flow ($28.1 USD billion) lagged reported net profit ($30.7 USD billion), indicating weaker earnings-to-cash conversion. Trade receivables rose 39.6% sequentially while revenue changed 4.6%.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 26.83,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.71,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "operating cash flow lagging net profit",
+    "trade receivables rising faster than revenue"
+  ]
+}

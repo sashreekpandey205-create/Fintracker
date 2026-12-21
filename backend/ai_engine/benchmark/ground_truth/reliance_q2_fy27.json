@@ -1,0 +1,24 @@
+{
+  "filing_id": "RELIANCE_Q2_FY27",
+  "ticker": "RELIANCE",
+  "market": "NSE",
+  "filing_period": "Q2 FY27",
+  "filing_text": "--- PAGE 1 ---\nReliance Industries Limited (RELIANCE) Quarterly Financial Results for Q2 FY27 (ended 2026-09-30).\nConsolidated financial statements prepared in INR Cr.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q2 FY27):\nTotal revenue stood at INR 330,601.0 INR Cr. Net profit for the quarter was INR 25,548.0 INR Cr. Net Profit Margin was 7.73%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q2 FY27):\nTotal borrowings were INR 405,322.0 INR Cr against shareholders' equity of INR 944,404.0 INR Cr. Debt-to-Equity ratio stood at 0.43x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nWorking capital and liquidity metrics remained stable during the period.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 7.73,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.43,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": []
+}

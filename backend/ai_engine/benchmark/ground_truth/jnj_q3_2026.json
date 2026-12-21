@@ -1,0 +1,26 @@
+{
+  "filing_id": "JNJ_Q3_2026",
+  "ticker": "JNJ",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nJohnson & Johnson (JNJ) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $25.4 USD billion. Net profit for the quarter was $0.2 USD billion. Net Profit Margin was 0.83%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $44.7 USD billion against shareholders' equity of $81.5 USD billion. Debt-to-Equity ratio stood at 0.55x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $7.7 USD billion. Net profit declined 96.2% compared to the prior quarter.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 0.83,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.55,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "sharp decline in net profit"
+  ]
+}

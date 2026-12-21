@@ -1,0 +1,26 @@
+{
+  "filing_id": "META_Q3_2026",
+  "ticker": "META",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nMeta Platforms, Inc. (META) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $63.5 USD billion. Net profit for the quarter was $9.9 USD billion. Net Profit Margin was 15.53%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $114.8 USD billion against shareholders' equity of $272.4 USD billion. Debt-to-Equity ratio stood at 0.42x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $32.8 USD billion. Net profit declined 37.8% compared to the prior quarter.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 15.53,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.42,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "sharp decline in net profit"
+  ]
+}

@@ -14,9 +14,20 @@ function statusColor(status: FinancialRatio["status"]): string {
   return "#F45D01";
 }
 
+function extractNumericValue(ratio: FinancialRatio): number | null {
+  if (ratio.value !== null && ratio.value !== undefined && Number.isFinite(ratio.value)) {
+    return ratio.value;
+  }
+  const match = ratio.display_value.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const parsed = Number(match[0]);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function barPercent(ratio: FinancialRatio): number {
-  if (ratio.value === null || ratio.value === undefined) return 0;
-  const val = Math.abs(ratio.value);
+  const numeric = extractNumericValue(ratio);
+  if (numeric === null) return 0;
+  const val = Math.abs(numeric);
   const bench = Math.abs(ratio.benchmark_value ?? val);
   const maxRef = Math.max(val, bench * 1.4, 1);
   return Math.min(100, Math.max(10, (val / maxRef) * 100));

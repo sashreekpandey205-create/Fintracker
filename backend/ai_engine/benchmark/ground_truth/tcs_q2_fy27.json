@@ -1,0 +1,26 @@
+{
+  "filing_id": "TCS_Q2_FY27",
+  "ticker": "TCS",
+  "market": "NSE",
+  "filing_period": "Q2 FY27",
+  "filing_text": "--- PAGE 1 ---\nTata Consultancy Services Limited (TCS) Quarterly Financial Results for Q2 FY27 (ended 2026-09-30).\nConsolidated financial statements prepared in INR Cr.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q2 FY27):\nTotal revenue stood at INR 73,188.0 INR Cr. Net profit for the quarter was INR 13,884.0 INR Cr. Net Profit Margin was 18.97%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q2 FY27):\nTotal borrowings were INR 11,808.0 INR Cr against shareholders' equity of INR 118,986.0 INR Cr. Debt-to-Equity ratio stood at 0.10x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was INR 13,630.0 INR Cr. Operating cash flow (INR 13,630.0 INR Cr) lagged reported net profit (INR 13,884.0 INR Cr), indicating weaker earnings-to-cash conversion.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 18.97,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.1,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "operating cash flow lagging net profit"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "filing_id": "KO_Q3_2026",
+  "ticker": "KO",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nThe Coca-Cola Company (KO) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $13.4 USD billion. Net profit for the quarter was $4.0 USD billion. Net Profit Margin was 29.96%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $41.6 USD billion against shareholders' equity of $37.4 USD billion. Debt-to-Equity ratio stood at 1.11x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nTotal borrowings ($41.6 USD billion) exceeded shareholders' equity ($37.4 USD billion), resulting in elevated leverage of 1.11x. Operating cash flow was $4.9 USD billion.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 29.96,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 1.11,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "high borrowings relative to equity"
+  ]
+}

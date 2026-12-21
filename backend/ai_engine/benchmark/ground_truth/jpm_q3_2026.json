@@ -1,0 +1,26 @@
+{
+  "filing_id": "JPM_Q3_2026",
+  "ticker": "JPM",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nJPMorgan Chase & Co. (JPM) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $50.2 USD billion. Net profit for the quarter was $15.3 USD billion. Net Profit Margin was 30.51%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $531.5 USD billion against shareholders' equity of $372.4 USD billion. Debt-to-Equity ratio stood at 1.43x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nTotal borrowings ($531.5 USD billion) exceeded shareholders' equity ($372.4 USD billion), resulting in elevated leverage of 1.43x. Operating cash flow was $33.2 USD billion.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 30.51,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 1.43,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "high borrowings relative to equity"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "filing_id": "HDFCBANK_Q1_FY26",
+  "ticker": "HDFCBANK",
+  "market": "NSE",
+  "filing_period": "Q1 FY26",
+  "filing_text": "--- PAGE 1 ---\nHDFC Bank Limited (HDFCBANK) Quarterly Financial Results for Q1 FY26 (ended 2025-06-30).\nConsolidated financial statements prepared in INR Cr.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q1 FY26):\nTotal revenue stood at INR 85,346.5 INR Cr. Net profit for the quarter was INR 16,257.9 INR Cr. Net Profit Margin was 19.05%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q1 FY26):\nTotal borrowings were INR 664,364.0 INR Cr against shareholders' equity of INR 816,739.6 INR Cr. Debt-to-Equity ratio stood at 0.81x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nWorking capital and liquidity metrics remained stable during the period.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 19.05,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.81,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": []
+}

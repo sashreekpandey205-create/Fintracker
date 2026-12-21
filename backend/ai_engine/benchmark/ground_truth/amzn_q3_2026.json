@@ -1,0 +1,26 @@
+{
+  "filing_id": "AMZN_Q3_2026",
+  "ticker": "AMZN",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nAmazon.com, Inc. (AMZN) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $201.9 USD billion. Net profit for the quarter was $20.7 USD billion. Net Profit Margin was 10.24%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $271.9 USD billion against shareholders' equity of $613.6 USD billion. Debt-to-Equity ratio stood at 0.44x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $42.4 USD billion. Trade receivables rose 30.1% sequentially while revenue changed 11.3%.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 10.24,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.44,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "trade receivables rising faster than revenue"
+  ]
+}

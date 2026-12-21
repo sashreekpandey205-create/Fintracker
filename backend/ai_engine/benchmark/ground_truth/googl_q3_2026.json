@@ -1,0 +1,26 @@
+{
+  "filing_id": "GOOGL_Q3_2026",
+  "ticker": "GOOGL",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nAlphabet Inc. (GOOGL) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $127.6 USD billion. Net profit for the quarter was $26.5 USD billion. Net Profit Margin was 20.75%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $141.9 USD billion against shareholders' equity of $677.5 USD billion. Debt-to-Equity ratio stood at 0.21x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $42.3 USD billion. Net profit declined 76.4% compared to the prior quarter.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 20.75,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.21,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "sharp decline in net profit"
+  ]
+}

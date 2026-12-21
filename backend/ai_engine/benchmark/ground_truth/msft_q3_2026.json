@@ -1,0 +1,24 @@
+{
+  "filing_id": "MSFT_Q3_2026",
+  "ticker": "MSFT",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nMicrosoft Corporation (MSFT) Quarterly Financial Results for Q3 2026 (ended 2026-09-30).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $92.3 USD billion. Net profit for the quarter was $36.6 USD billion. Net Profit Margin was 39.69%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $57.2 USD billion against shareholders' equity of $470.5 USD billion. Debt-to-Equity ratio stood at 0.12x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $58.0 USD billion.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 39.69,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.12,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": []
+}

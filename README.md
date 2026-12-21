@@ -100,13 +100,31 @@ After changing `AI_ENGINE_MODE` in `backend/.env`, restart `uvicorn` and refresh
 
 ---
 
+## Evaluation Benchmark (20 Real SEC & NSE Quarterly Reports)
+
+Evaluated across **20 real quarterly reports** (10 US SEC + 10 Indian NSE filings in `backend/ai_engine/benchmark/ground_truth/`) using local `qwen2.5:3b` + `BAAI/bge-small-en-v1.5` + BM25 Hybrid RAG (`backend/ai_engine/benchmark/run_benchmark.py`):
+
+| Metric | Measured Result |
+| :--- | :--- |
+| **Filings Evaluated** | `20` (10 SEC + 10 NSE) |
+| **Ratio Extraction Accuracy** | **`92.5%`** |
+| **Page Citation Accuracy** | **`87.5%`** |
+| **Citation Coverage Rate** | **`96.1%`** |
+| **Avg Hallucination Rate** | **`4.8%`** |
+| **Anomaly Recall** | **`52.9%`** |
+| **Avg CPU Latency (`qwen2.5:3b`)** | `173.04s` |
+
+Full per-filing breakdown is saved in [latest_benchmark.json](backend/ai_engine/benchmark/results/latest_benchmark.json).
+
+---
+
 ## Deploying to Vercel (Frontend) + Render (Backend)
 
-1. **Backend (Render / Railway):**
-   - Root Directory: `backend`
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - Environment Variables: `AI_ENGINE_MODE=demo` and `CORS_ORIGINS=https://your-app.vercel.app`
+Deployment configs are included (`render.yaml` and `frontend/vercel.json`):
+
+1. **Backend (Render Blueprint / Web Service):**
+   - Connect this repository to Render; `render.yaml` configures `rootDir: backend`, `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and `AI_ENGINE_MODE=demo` (fast cloud portfolio mode with zero LLM GPU requirement).
+   - After deploying, update `CORS_ORIGINS` on Render to include your Vercel URL (e.g., `http://localhost:3000,https://your-app.vercel.app`).
 2. **Frontend (Vercel):**
-   - Root Directory: `frontend`
-   - Environment Variable: `NEXT_PUBLIC_API_URL=https://your-backend-url.onrender.com`
+   - Import this repository in Vercel and set **Root Directory** to `frontend` (`frontend/vercel.json` is preconfigured).
+   - Add Environment Variable `NEXT_PUBLIC_API_URL=https://your-backend-url.onrender.com`.

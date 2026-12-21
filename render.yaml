@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: findiligence-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.11
+      - key: AI_ENGINE_MODE
+        value: demo
+      - key: SEC_USER_AGENT
+        value: FinDiligenceProject/1.0 (contact@example.com)
+      - key: CORS_ORIGINS
+        value: http://localhost:3000

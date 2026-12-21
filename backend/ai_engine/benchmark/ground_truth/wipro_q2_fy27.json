@@ -1,0 +1,24 @@
+{
+  "filing_id": "WIPRO_Q2_FY27",
+  "ticker": "WIPRO",
+  "market": "NSE",
+  "filing_period": "Q2 FY27",
+  "filing_text": "--- PAGE 1 ---\nWipro Limited (WIPRO) Quarterly Financial Results for Q2 FY27 (ended 2026-09-30).\nConsolidated financial statements prepared in INR Cr.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q2 FY27):\nTotal revenue stood at INR 24,752.7 INR Cr. Net profit for the quarter was INR 3,200.6 INR Cr. Net Profit Margin was 12.93%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q2 FY27):\nTotal borrowings were INR 22,106.5 INR Cr against shareholders' equity of INR 79,482.9 INR Cr. Debt-to-Equity ratio stood at 0.28x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was INR 5,304.8 INR Cr.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 12.93,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.28,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": []
+}

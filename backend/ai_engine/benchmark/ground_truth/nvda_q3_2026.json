@@ -1,0 +1,27 @@
+{
+  "filing_id": "NVDA_Q3_2026",
+  "ticker": "NVDA",
+  "market": "SEC",
+  "filing_period": "Q3 2026",
+  "filing_text": "--- PAGE 1 ---\nNVIDIA Corporation (NVDA) Quarterly Financial Results for Q3 2026 (ended 2026-07-31).\nConsolidated financial statements prepared in USD billion.\n\n--- PAGE 2 ---\nConsolidated Income Statement (Q3 2026):\nTotal revenue stood at $96.2 USD billion. Net profit for the quarter was $59.7 USD billion. Net Profit Margin was 62.03%.\n\n--- PAGE 3 ---\nConsolidated Balance Sheet (Q3 2026):\nTotal borrowings were $38.4 USD billion against shareholders' equity of $229.0 USD billion. Debt-to-Equity ratio stood at 0.17x.\n\n--- PAGE 4 ---\nCash Flow & Working Capital Highlights:\nOperating cash flow was $24.1 USD billion. Operating cash flow ($24.1 USD billion) lagged reported net profit ($59.7 USD billion), indicating weaker earnings-to-cash conversion. Trade receivables rose 54.9% sequentially while revenue changed 17.9%.",
+  "expected_ratios": [
+    {
+      "name": "Net Profit Margin",
+      "value": 62.03,
+      "unit": "%",
+      "tolerance_abs": 0.5,
+      "expected_page": 2
+    },
+    {
+      "name": "Debt to Equity",
+      "value": 0.17,
+      "unit": "x",
+      "tolerance_abs": 0.08,
+      "expected_page": 3
+    }
+  ],
+  "expected_anomalies": [
+    "operating cash flow lagging net profit",
+    "trade receivables rising faster than revenue"
+  ]
+}
